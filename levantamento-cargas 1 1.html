@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Levantamento de Cargas — Engelinc</title>
+
+<!-- SheetJS para geração de Excel real no navegador -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+/* ══════════════════════════════════════════════════════
+   TOKENS & RESET
+══════════════════════════════════════════════════════ */
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface2:#1e2530;
+  --border:#30363d; --accent:#f0a500; --accent2:#e08c00;
+  --text:#e6edf3; --muted:#8b949e; --danger:#f85149;
+  --success:#3fb950; --blue:#388bfd; --r:12px; --r-sm:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+#app{max-width:540px;margin:0 auto;padding:0 0 100px}
+
+/* TOPBAR */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:14px}
+.logo-area{width:42px;height:42px;border:1.5px dashed var(--border);border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);text-align:center;line-height:1.3;padding:4px;flex-shrink:0;cursor:pointer}
+.logo-area img{width:100%;height:100%;object-fit:contain;border-radius:var(--r-sm)}
+.brand{flex:1}
+.brand-name{font-size:14px;font-weight:700;color:var(--accent);letter-spacing:.4px}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:1px}
+
+/* PROGRESS */
+.progress-wrap{background:var(--surface);padding:12px 20px 14px;border-bottom:1px solid var(--border)}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:8px}
+.progress-track{height:4px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .4s ease}
+
+/* SCREENS */
+.screen{display:none;padding:20px}
+.screen.active{display:block}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px 16px;margin-bottom:14px}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+/* TYPOGRAPHY */
+.question-label{font-size:20px;font-weight:600;line-height:1.35;margin-bottom:20px;color:var(--text)}
+.question-label span{color:var(--accent)}
+
+/* FIELDS */
+.field-group{display:flex;flex-direction:column;gap:12px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+label.field-label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:5px}
+input[type="text"],input[type="number"],select{
+  width:100%;background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:var(--r-sm);color:var(--text);font-size:16px;
+  padding:13px 12px;outline:none;transition:border-color .2s;-webkit-appearance:none
+}
+input[type="text"]:focus,input[type="number"]:focus,select:focus{border-color:var(--accent)}
+input::placeholder{color:var(--muted);font-size:14px}
+select option{background:var(--surface2);color:var(--text)}
+
+/* BUTTONS */
+.btn{display:block;width:100%;padding:15px;border:none;border-radius:var(--r-sm);font-size:16px;font-weight:700;cursor:pointer;transition:opacity .15s,transform .1s;text-align:center;letter-spacing:.3px}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent);color:#0d1117}
+.btn-primary:hover{background:var(--accent2)}
+.btn-ghost{background:transparent;color:var(--muted);border:1.5px solid var(--border)}
+.btn-ghost:hover{border-color:var(--muted);color:var(--text)}
+.btn-danger{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}
+.btn-success{background:var(--success);color:#0d1117}
+.btn-excel{background:#1d6f42;color:#fff;border:none}
+.btn-excel:hover{background:#165a35}
+.btn-sm{padding:10px 14px;font-size:13px;width:auto;display:inline-block}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+
+/* SECTION HEADERS */
+.section-header{display:flex;align-items:center;gap:10px;margin:20px 0 12px}
+.section-header h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--accent);white-space:nowrap}
+.section-header hr{flex:1;border:none;border-top:1px solid var(--border)}
+
+/* ITEM FORMS */
+.item-form{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:13px;margin-bottom:10px}
+.item-form-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.item-form-title .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+
+/* CIRCUITO/QUADRO row */
+.cq-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+
+/* AR CONDICIONADO dinâmico */
+.ar-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:13px;margin-bottom:10px}
+.ar-item-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ar-item-label{font-size:13px;font-weight:600;color:var(--text)}
+.btu-badge{background:rgba(240,165,0,.15);border:1px solid var(--accent);border-radius:6px;padding:4px 10px;font-size:12px;color:var(--accent);font-weight:700;margin-top:6px;display:inline-block}
+.pot-display{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* OUTROS EQUIPAMENTOS */
+.outro-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:13px;margin-bottom:10px}
+.outro-item-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.outro-item-header span{font-size:12px;color:var(--muted)}
+.btn-remove{background:none;border:none;color:var(--danger);font-size:18px;cursor:pointer;padding:2px 8px;border-radius:4px}
+
+/* TOTAIS */
+.total-box{background:linear-gradient(135deg,rgba(240,165,0,.12),rgba(240,165,0,.04));border:1.5px solid var(--accent);border-radius:var(--r);padding:16px;text-align:center;margin:14px 0}
+.total-box .total-label{font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.total-box .total-value{font-size:30px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.total-box .total-unit{font-size:13px;color:var(--muted)}
+
+/* AMBIENTES LIST */
+.ambiente-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;margin-bottom:8px}
+.ambiente-item-top{display:flex;justify-content:space-between;align-items:flex-start}
+.ambiente-info .amb-name{font-size:14px;font-weight:600}
+.ambiente-info .amb-bloco{font-size:12px;color:var(--muted);margin-top:2px}
+.amb-total{font-size:15px;font-weight:700;color:var(--accent);white-space:nowrap;margin-left:8px}
+.ambiente-actions{display:flex;gap:6px;margin-top:10px}
+.ambiente-actions button{flex:1;padding:8px;font-size:12px;font-weight:600;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);cursor:pointer}
+.ambiente-actions button:hover{border-color:var(--accent);color:var(--accent)}
+.ambiente-actions .btn-del-amb{color:var(--danger);border-color:var(--danger)}
+.ambiente-actions .btn-del-amb:hover{background:rgba(248,81,73,.1)}
+
+/* ALERTS */
+.alert{border-radius:var(--r-sm);padding:10px 13px;font-size:13px;margin-bottom:10px;display:flex;align-items:flex-start;gap:8px}
+.alert-warn{background:rgba(240,165,0,.1);border:1px solid rgba(240,165,0,.3);color:#e8a000}
+.alert-danger{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);color:var(--danger)}
+.alert-info{background:rgba(56,139,253,.1);border:1px solid rgba(56,139,253,.3);color:var(--blue)}
+
+/* TOAST */
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border);padding:12px 20px;border-radius:var(--r-sm);font-size:14px;color:var(--text);opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;white-space:nowrap;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+
+/* BOTTOM NAV */
+.bottomnav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:10px 20px;display:flex;gap:10px;z-index:100;max-width:540px;margin:0 auto}
+
+/* PDF OVERLAY */
+#pdf-preview{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;display:none;flex-direction:column;overflow:hidden}
+#pdf-preview.open{display:flex}
+#pdf-toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-shrink:0}
+#pdf-toolbar h3{flex:1;font-size:13px;color:var(--text);min-width:100px}
+#pdf-scroll{flex:1;overflow-y:auto;padding:20px 12px;background:#555}
+#pdf-content{background:white;max-width:720px;margin:0 auto;padding:36px 40px;font-family:'Segoe UI',Arial,sans-serif;font-size:11pt;color:#111;box-shadow:0 0 40px rgba(0,0,0,.5)}
+
+/* MODAL */
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+#modal-overlay.open{display:flex}
+#modal-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px 20px;max-width:400px;width:100%}
+#modal-box h3{font-size:17px;font-weight:700;margin-bottom:10px}
+#modal-box p{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.6}
+#modal-box .btn-row{margin-top:0}
+
+/* PDF internals */
+.pdf-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #f0a500;padding-bottom:14px;margin-bottom:18px}
+.pdf-logo-box{width:90px;height:55px;border:1px dashed #ccc;display:flex;align-items:center;justify-content:center;font-size:9px;color:#999;text-align:center;border-radius:4px;flex-shrink:0}
+.pdf-logo-box img{width:100%;height:100%;object-fit:contain}
+.pdf-company{text-align:right}
+.pdf-company h1{font-size:15pt;font-weight:800;color:#f0a500;margin:0}
+.pdf-company p{font-size:8pt;color:#666;margin:2px 0 0}
+.pdf-doc-title{font-size:13pt;font-weight:700;color:#1a1a1a;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.pdf-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:9pt;color:#555;margin-bottom:18px}
+.pdf-meta strong{color:#222}
+.pdf-section-title{background:#f0a500;color:#fff;font-size:9pt;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:5px 10px;margin:14px 0 0;border-radius:3px}
+.pdf-table{width:100%;border-collapse:collapse;margin-top:0}
+.pdf-table th{background:#f8f8f8;font-size:8pt;font-weight:700;color:#444;text-align:left;padding:6px 7px;border:1px solid #ddd}
+.pdf-table td{padding:6px 7px;font-size:9pt;border:1px solid #e8e8e8;vertical-align:top}
+.pdf-table tr:nth-child(even) td{background:#fafafa}
+.pdf-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.pdf-subtotal{text-align:right;font-size:9pt;font-weight:700;color:#444;padding:5px 7px;border-top:2px solid #ddd}
+.pdf-amb-total{background:#fff8e6;border:1px solid #f0a500;border-radius:4px;padding:10px 14px;margin-top:10px;display:flex;justify-content:space-between;font-size:10pt}
+.pdf-amb-total strong{font-size:12pt;color:#c47c00}
+.pdf-grand-total{background:#1a1a1a;color:white;border-radius:6px;padding:16px 20px;margin-top:22px;display:flex;justify-content:space-between;align-items:center}
+.pdf-grand-total .glabel{font-size:10pt;opacity:.8}
+.pdf-grand-total .gvalue{font-size:18pt;font-weight:800;color:#f0a500}
+.pdf-footer{margin-top:26px;padding-top:10px;border-top:1px solid #ddd;font-size:8pt;color:#999;text-align:center}
+.pdf-amb-divider{border:none;border-top:2px solid #e0e0e0;margin:22px 0 0}
+@media(max-width:540px){#pdf-content{padding:22px 16px}}
+
+/* EDIT MODE banner */
+.edit-banner{background:rgba(56,139,253,.12);border:1px solid rgba(56,139,253,.3);border-radius:var(--r-sm);padding:10px 14px;margin-bottom:16px;font-size:13px;color:var(--blue);display:flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo-area" id="topLogoArea" onclick="pickLogo()" title="Clique para carregar logo">
+      <span id="topLogoText">Logo</span>
+    </div>
+    <div class="brand">
+      <div class="brand-name">Levantamento de Cargas</div>
+      <div class="brand-sub">Engelinc — Soluções em Engenharia</div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap" id="progressWrap" style="display:none">
+    <div class="progress-label">
+      <span id="progressLabel">Identificação</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SCREEN HOME ═══════════════ -->
+  <div class="screen active" id="screen-home">
+    <div style="padding:10px 0 20px">
+      <div style="font-size:28px;font-weight:800;line-height:1.2;margin-bottom:10px">
+        Levantamento<br><span style="color:var(--accent)">de Cargas Elétricas</span>
+      </div>
+      <p style="color:var(--muted);font-size:14px;line-height:1.6;margin-bottom:24px">
+        Preencha passo a passo e exporte Excel ou PDF profissional.
+      </p>
+      <button class="btn btn-primary" onclick="startWizard()" style="margin-bottom:10px">⚡  Iniciar Levantamento</button>
+      <button class="btn btn-ghost" id="btnRestore" onclick="restoreSession()" style="display:none;margin-bottom:10px">🔄  Restaurar Levantamento Anterior</button>
+    </div>
+    <div class="card">
+      <div class="card-title">ℹ️  Como funciona</div>
+      <div style="color:var(--muted);font-size:13px;line-height:1.8">
+        <b style="color:var(--text)">1.</b> Informe o bloco e o ambiente<br>
+        <b style="color:var(--text)">2.</b> Preencha cargas com circuito e quadro<br>
+        <b style="color:var(--text)">3.</b> Repita para quantos ambientes quiser<br>
+        <b style="color:var(--text)">4.</b> Exporte <b style="color:#1d6f42">Excel</b> ou PDF profissional
+      </div>
+    </div>
+    <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="onLogoChange(event)">
+    <div style="text-align:center;margin-top:12px">
+      <button class="btn btn-ghost btn-sm" onclick="pickLogo()" style="width:auto;font-size:12px;color:var(--muted)">🖼 Carregar logo da empresa</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SCREEN IDENT ═══════════════ -->
+  <div class="screen" id="screen-ident">
+    <div class="question-label">Qual é o <span>bloco</span>?</div>
+    <div id="edit-banner-ident"></div>
+    <div class="field-group">
+      <div>
+        <label class="field-label">Bloco / Pavimento</label>
+        <input type="text" id="inp-bloco" placeholder="Ex: Bloco A, Pavimento 1..." autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SCREEN AMBIENTE ═══════════════ -->
+  <div class="screen" id="screen-ambiente">
+    <div class="question-label">Qual é o <span>ambiente</span>?</div>
+    <div class="field-group">
+      <div>
+        <label class="field-label">Nome do Ambiente</label>
+        <input type="text" id="inp-ambiente" placeholder="Ex: Sala 01, Recepção..." autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SCREEN FORM ═══════════════ -->
+  <div class="screen" id="screen-form">
+
+    <!-- Header identificação -->
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:11px 13px;margin-bottom:16px;display:flex;gap:12px">
+      <div><div style="font-size:10px;color:var(--muted)">BLOCO</div><div style="font-size:14px;font-weight:700" id="lbl-bloco">—</div></div>
+      <div style="border-left:1px solid var(--border)"></div>
+      <div><div style="font-size:10px;color:var(--muted)">AMBIENTE</div><div style="font-size:14px;font-weight:700" id="lbl-amb">—</div></div>
+    </div>
+
+    <div id="edit-banner-form"></div>
+
+    <!-- ── ILUMINAÇÃO ── -->
+    <div class="section-header"><h3>💡 Iluminação</h3><hr></div>
+    <div class="item-form">
+      <div class="item-form-title"><span class="dot"></span> Luminária de Embutir</div>
+      <div class="field-row">
+        <div><label class="field-label">Potência (W)</label><input type="number" id="f-embutir-pot" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+        <div><label class="field-label">Quantidade</label><input type="number" id="f-embutir-qtd" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+      </div>
+      <div class="cq-row">
+        <div><label class="field-label">Circuito</label><input type="text" id="f-embutir-cir" placeholder="C01"></div>
+        <div><label class="field-label">Quadro</label><input type="text" id="f-embutir-qd" placeholder="QD-01"></div>
+      </div>
+    </div>
+    <div class="item-form">
+      <div class="item-form-title"><span class="dot"></span> Luminária de Sobrepor</div>
+      <div class="field-row">
+        <div><label class="field-label">Potência (W)</label><input type="number" id="f-sobrepor-pot" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+        <div><label class="field-label">Quantidade</label><input type="number" id="f-sobrepor-qtd" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+      </div>
+      <div class="cq-row">
+        <div><label class="field-label">Circuito</label><input type="text" id="f-sobrepor-cir" placeholder="C01"></div>
+        <div><label class="field-label">Quadro</label><input type="text" id="f-sobrepor-qd" placeholder="QD-01"></div>
+      </div>
+    </div>
+    <div class="item-form">
+      <div class="item-form-title"><span class="dot"></span> Luminária Dicróica</div>
+      <div class="field-row">
+        <div><label class="field-label">Potência (W)</label><input type="number" id="f-dicroica-pot" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+        <div><label class="field-label">Quantidade</label><input type="number" id="f-dicroica-qtd" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+      </div>
+      <div class="cq-row">
+        <div><label class="field-label">Circuito</label><input type="text" id="f-dicroica-cir" placeholder="C01"></div>
+        <div><label class="field-label">Quadro</label><input type="text" id="f-dicroica-qd" placeholder="QD-01"></div>
+      </div>
+    </div>
+    <div class="item-form">
+      <div class="item-form-title"><span class="dot"></span> Luminária Pendente</div>
+      <div class="field-row">
+        <div><label class="field-label">Potência (W)</label><input type="number" id="f-pendente-pot" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+        <div><label class="field-label">Quantidade</label><input type="number" id="f-pendente-qtd" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+      </div>
+      <div class="cq-row">
+        <div><label class="field-label">Circuito</label><input type="text" id="f-pendente-cir" placeholder="C01"></div>
+        <div><label class="field-label">Quadro</label><input type="text" id="f-pendente-qd" placeholder="QD-01"></div>
+      </div>
+    </div>
+
+    <!-- ── TOMADAS ── -->
+    <div class="section-header"><h3>🔌 Tomadas (TUG)</h3><hr></div>
+    <div class="item-form">
+      <div class="item-form-title"><span class="dot"></span> 2P+T</div>
+      <div class="field-row">
+        <div><label class="field-label">Potência (W)</label><input type="number" id="f-2pt-pot" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+        <div><label class="field-label">Quantidade</label><input type="number" id="f-2pt-qtd" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+      </div>
+      <div class="cq-row">
+        <div><label class="field-label">Circuito</label><input type="text" id="f-2pt-cir" placeholder="C02"></div>
+        <div><label class="field-label">Quadro</label><input type="text" id="f-2pt-qd" placeholder="QD-01"></div>
+      </div>
+    </div>
+    <div class="item-form">
+      <div class="item-form-title"><span class="dot"></span> 3P+T</div>
+      <div class="field-row">
+        <div><label class="field-label">Potência (W)</label><input type="number" id="f-3pt-pot" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+        <div><label class="field-label">Quantidade</label><input type="number" id="f-3pt-qtd" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+      </div>
+      <div class="cq-row">
+        <div><label class="field-label">Circuito</label><input type="text" id="f-3pt-cir" placeholder="C02"></div>
+        <div><label class="field-label">Quadro</label><input type="text" id="f-3pt-qd" placeholder="QD-01"></div>
+      </div>
+    </div>
+
+    <!-- ── AR-CONDICIONADO (dinâmico) ── -->
+    <div class="section-header"><h3>❄️ Condicionadores de Ar</h3><hr></div>
+    <div id="ar-list"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addAr()" style="width:100%;margin-bottom:4px">+ Adicionar Ar-Condicionado</button>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:16px;text-align:center">⚠️ Potência preenchida automaticamente pela tabela BTU/h × W</div>
+
+    <!-- ── COMPUTADORES / IMPRESSORAS ── -->
+    <div class="section-header"><h3>💻 Computadores & Impressoras</h3><hr></div>
+    <div class="item-form">
+      <div class="item-form-title"><span class="dot"></span> Computador</div>
+      <div class="field-row">
+        <div><label class="field-label">Potência (W)</label><input type="number" id="f-pc-pot" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+        <div><label class="field-label">Quantidade</label><input type="number" id="f-pc-qtd" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+      </div>
+      <div class="cq-row">
+        <div><label class="field-label">Circuito</label><input type="text" id="f-pc-cir" placeholder="C03"></div>
+        <div><label class="field-label">Quadro</label><input type="text" id="f-pc-qd" placeholder="QD-02"></div>
+      </div>
+    </div>
+    <div class="item-form">
+      <div class="item-form-title"><span class="dot"></span> Impressora Jato de Tinta</div>
+      <div class="field-row">
+        <div><label class="field-label">Potência (W)</label><input type="number" id="f-injato-pot" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+        <div><label class="field-label">Quantidade</label><input type="number" id="f-injato-qtd" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+      </div>
+      <div class="cq-row">
+        <div><label class="field-label">Circuito</label><input type="text" id="f-injato-cir" placeholder="C03"></div>
+        <div><label class="field-label">Quadro</label><input type="text" id="f-injato-qd" placeholder="QD-02"></div>
+      </div>
+    </div>
+    <div class="item-form">
+      <div class="item-form-title"><span class="dot"></span> Impressora Laser</div>
+      <div class="field-row">
+        <div><label class="field-label">Potência (W)</label><input type="number" id="f-laser-pot" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+        <div><label class="field-label">Quantidade</label><input type="number" id="f-laser-qtd" placeholder="0" min="0" oninput="recalcAmbiente()"></div>
+      </div>
+      <div class="cq-row">
+        <div><label class="field-label">Circuito</label><input type="text" id="f-laser-cir" placeholder="C03"></div>
+        <div><label class="field-label">Quadro</label><input type="text" id="f-laser-qd" placeholder="QD-02"></div>
+      </div>
+    </div>
+
+    <!-- ── OUTROS EQUIPAMENTOS ── -->
+    <div class="section-header"><h3>⚙️ Outros Equipamentos</h3><hr></div>
+    <div id="outros-list"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addOutro()" style="width:100%;margin-bottom:20px">+ Adicionar Equipamento</button>
+
+    <!-- ALERTAS -->
+    <div id="form-alerts"></div>
+
+    <!-- TOTAL DO AMBIENTE -->
+    <div class="total-box">
+      <div class="total-label">Carga Instalada do Ambiente</div>
+      <div><span class="total-value" id="amb-total-w">0</span> <span class="total-unit">W</span></div>
+    </div>
+
+  </div><!-- /screen-form -->
+
+  <!-- ═══════════════ SCREEN NEXT ═══════════════ -->
+  <div class="screen" id="screen-next">
+    <div class="question-label">Ambientes <span>cadastrados</span></div>
+    <div id="saved-ambientes-list" style="margin-bottom:14px"></div>
+    <div class="total-box" style="margin-bottom:18px">
+      <div class="total-label">Carga Total Acumulada</div>
+      <div><span class="total-value" id="total-geral-w">0</span> <span class="total-unit">W</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="addAmbiente()">+ Novo Ambiente</button>
+      <button class="btn btn-success" onclick="showReport()">📄 Gerar Relatório</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SCREEN REPORT ═══════════════ -->
+  <div class="screen" id="screen-report">
+    <div style="font-size:22px;font-weight:800;margin-bottom:6px">Relatório Pronto ✓</div>
+    <div style="color:var(--muted);font-size:14px;margin-bottom:18px">Exporte Excel (principal) ou PDF.</div>
+
+    <div id="report-alerts" style="margin-bottom:12px"></div>
+    <div id="report-summary"></div>
+
+    <div class="total-box">
+      <div class="total-label">Carga Instalada Total Geral</div>
+      <div><span class="total-value" id="report-total">0</span> <span class="total-unit">W</span></div>
+    </div>
+
+    <div style="margin-top:18px;display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-excel" onclick="exportExcel()">📊  Exportar Excel (.xlsx)</button>
+      <button class="btn btn-primary" onclick="openPDF()">👁  Visualizar & Exportar PDF</button>
+      <button class="btn btn-ghost" onclick="goTo('screen-next')">← Voltar</button>
+      <button class="btn btn-danger" onclick="resetAll()">🗑 Novo Levantamento</button>
+    </div>
+  </div>
+
+</div><!-- #app -->
+
+<!-- BOTTOM NAV -->
+<div class="bottomnav" id="bottomnav" style="display:none">
+  <button class="btn btn-ghost" id="btn-back" onclick="wizBack()">← Voltar</button>
+  <button class="btn btn-primary" id="btn-next" onclick="wizNext()">Avançar →</button>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- PDF OVERLAY -->
+<div id="pdf-preview">
+  <div id="pdf-toolbar">
+    <h3>📄 Levantamento de Cargas</h3>
+    <button class="btn btn-excel btn-sm" onclick="exportExcel()">📊 Excel</button>
+    <button class="btn btn-primary btn-sm" onclick="downloadPDF()">⬇ PDF</button>
+    <button class="btn btn-ghost btn-sm" onclick="sharePDF()">↗ Compartilhar</button>
+    <button class="btn btn-ghost btn-sm" onclick="closePDF()">✕</button>
+  </div>
+  <div id="pdf-scroll">
+    <div id="pdf-content"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <h3 id="modal-title">Confirmar</h3>
+    <p id="modal-msg">Mensagem</p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="modal-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" id="modal-confirm">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════ -->
+<script>
+/* ─────────────────────────────────────────────────────────
+   TABELA BTU/h × W (embutida da planilha potencias.xlsx)
+───────────────────────────────────────────────────────── */
+var BTU_TABLE = [
+  { btu: 9000,  w: 787  },
+  { btu: 12000, w: 1066 },
+  { btu: 18000, w: 1550 },
+  { btu: 22000, w: 1990 },
+  { btu: 24000, w: 2170 },
+  { btu: 30000, w: 2710 },
+  { btu: 36000, w: 3550 },
+  { btu: 42000, w: 3720 },
+  { btu: 48000, w: 4555 },
+  { btu: 60000, w: 5430 },
+];
+
+function btuToW(btu) {
+  var entry = BTU_TABLE.find(function(x){ return x.btu === Number(btu); });
+  return entry ? entry.w : 0;
+}
+
+/* ─────────────────────────────────────────────────────────
+   STATE
+───────────────────────────────────────────────────────── */
+var state = {
+  bloco: '',
+  ambientes: [],   // [{id, bloco, nome, items[], totalW}]
+  logoDataUrl: null
+};
+var currentAmbiente = null;  // {bloco, nome} em edição
+var editingIndex = -1;       // -1 = novo; >= 0 = editando
+var arItems    = [];         // lista dinâmica de ACs
+var outroItems = [];         // lista dinâmica de Outros
+var currentScreen = 'screen-home';
+
+/* ─────────────────────────────────────────────────────────
+   NAVEGAÇÃO
+───────────────────────────────────────────────────────── */
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  currentScreen = id;
+  window.scrollTo(0, 0);
+  updateProgress();
+  updateBottomNav();
+}
+
+var PROG = {
+  'screen-home':0,'screen-ident':15,'screen-ambiente':30,
+  'screen-form':60,'screen-next':85,'screen-report':100
+};
+var PROG_LABELS = {
+  'screen-home':'','screen-ident':'Bloco','screen-ambiente':'Ambiente',
+  'screen-form':'Levantamento','screen-next':'Ambientes','screen-report':'Relatório'
+};
+function updateProgress() {
+  var wrap = document.getElementById('progressWrap');
+  if (currentScreen === 'screen-home') { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  var pct = PROG[currentScreen] || 0;
+  document.getElementById('progressLabel').textContent = PROG_LABELS[currentScreen] || '';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+function updateBottomNav() {
+  var nav = document.getElementById('bottomnav');
+  var show = ['screen-ident','screen-ambiente','screen-form'].indexOf(currentScreen) >= 0;
+  nav.style.display = show ? 'flex' : 'none';
+  var lbl = currentScreen === 'screen-form'
+    ? (editingIndex >= 0 ? 'Salvar Edição ✓' : 'Salvar Ambiente →')
+    : 'Avançar →';
+  document.getElementById('btn-next').textContent = lbl;
+}
+
+/* ─────────────────────────────────────────────────────────
+   WIZARD FLOW
+───────────────────────────────────────────────────────── */
+function startWizard() {
+  editingIndex = -1;
+  resetCurrentAmbiente();
+  document.getElementById('edit-banner-ident').innerHTML = '';
+  document.getElementById('edit-banner-form').innerHTML = '';
+  goTo('screen-ident');
+  document.getElementById('inp-bloco').value = state.bloco || '';
+}
+
+function wizNext() {
+  if (currentScreen === 'screen-ident') {
+    var v = document.getElementById('inp-bloco').value.trim();
+    if (!v) { toast('Informe o bloco'); return; }
+    state.bloco = v;
+    goTo('screen-ambiente');
+    setTimeout(function(){ document.getElementById('inp-ambiente').focus(); }, 200);
+  }
+  else if (currentScreen === 'screen-ambiente') {
+    var v = document.getElementById('inp-ambiente').value.trim();
+    if (!v) { toast('Informe o nome do ambiente'); return; }
+    currentAmbiente = { bloco: state.bloco, nome: v };
+    document.getElementById('lbl-bloco').textContent = state.bloco;
+    document.getElementById('lbl-amb').textContent = v;
+    goTo('screen-form');
+    recalcAmbiente();
+  }
+  else if (currentScreen === 'screen-form') {
+    saveAmbiente();
+  }
+}
+
+function wizBack() {
+  if (currentScreen === 'screen-ident')    goTo('screen-home');
+  else if (currentScreen === 'screen-ambiente') goTo('screen-ident');
+  else if (currentScreen === 'screen-form')     goTo('screen-ambiente');
+}
+
+/* ─────────────────────────────────────────────────────────
+   AR-CONDICIONADO DINÂMICO
+───────────────────────────────────────────────────────── */
+function addAr(data) {
+  var id = 'ar-' + Date.now() + '-' + Math.random();
+  arItems.push({
+    id: id,
+    btu: data ? data.btu : '',
+    w:   data ? data.w   : 0,
+    qtd: data ? data.qtd : '',
+    cir: data ? data.cir : '',
+    qd:  data ? data.qd  : ''
+  });
+  renderArList();
+}
+
+function removeAr(id) {
+  arItems = arItems.filter(function(o){ return o.id !== id; });
+  renderArList();
+  recalcAmbiente();
+}
+
+function onArBtuChange(id, btuVal) {
+  var o = arItems.find(function(x){ return x.id === id; });
+  if (!o) return;
+  o.btu = btuVal;
+  o.w   = btuToW(btuVal);
+  renderArList();
+  recalcAmbiente();
+}
+
+function onArFieldChange(id, field, val) {
+  var o = arItems.find(function(x){ return x.id === id; });
+  if (o) { o[field] = val; }
+  recalcAmbiente();
+}
+
+function renderArList() {
+  var container = document.getElementById('ar-list');
+  container.innerHTML = '';
+  arItems.forEach(function(o, i) {
+    var opts = BTU_TABLE.map(function(b) {
+      return '<option value="'+b.btu+'"'+(o.btu==b.btu?' selected':'')+'>'+b.btu.toLocaleString('pt-BR')+' BTU/h — '+b.w+' W</option>';
+    }).join('');
+    var wText = o.w ? (o.w + ' W') : '— selecione o BTU/h';
+    var div = document.createElement('div');
+    div.className = 'ar-item';
+    div.innerHTML =
+      '<div class="ar-item-header">' +
+        '<span class="ar-item-label">❄️ Ar-Condicionado '+(i+1)+'</span>' +
+        '<button class="btn-remove" onclick="removeAr(\''+o.id+'\')">✕</button>' +
+      '</div>' +
+      '<div>' +
+        '<label class="field-label">Modelo BTU/h</label>' +
+        '<select onchange="onArBtuChange(\''+o.id+'\',this.value)">' +
+          '<option value="">Selecione...</option>' + opts +
+        '</select>' +
+        '<div class="pot-display">Potência: <strong>'+wText+'</strong></div>' +
+      '</div>' +
+      '<div class="field-row" style="margin-top:8px">' +
+        '<div><label class="field-label">Quantidade</label>' +
+          '<input type="number" placeholder="0" min="0" value="'+(o.qtd||'')+'" ' +
+          'oninput="onArFieldChange(\''+o.id+'\',\'qtd\',this.value)"></div>' +
+        '<div></div>' +
+      '</div>' +
+      '<div class="cq-row">' +
+        '<div><label class="field-label">Circuito</label>' +
+          '<input type="text" placeholder="C12" value="'+(o.cir||'')+'" ' +
+          'oninput="onArFieldChange(\''+o.id+'\',\'cir\',this.value)"></div>' +
+        '<div><label class="field-label">Quadro</label>' +
+          '<input type="text" placeholder="QD-AR" value="'+(o.qd||'')+'" ' +
+          'oninput="onArFieldChange(\''+o.id+'\',\'qd\',this.value)"></div>' +
+      '</div>';
+    container.appendChild(div);
+  });
+}
+
+/* ─────────────────────────────────────────────────────────
+   OUTROS EQUIPAMENTOS DINÂMICO
+───────────────────────────────────────────────────────── */
+function addOutro(data) {
+  outroItems.push({
+    id: 'o-' + Date.now() + '-' + Math.random(),
+    nome: data ? data.nome : '',
+    pot:  data ? data.pot  : '',
+    qtd:  data ? data.qtd  : '',
+    cir:  data ? data.cir  : '',
+    qd:   data ? data.qd   : ''
+  });
+  renderOutros();
+}
+
+function removeOutro(id) {
+  outroItems = outroItems.filter(function(o){ return o.id !== id; });
+  renderOutros();
+  recalcAmbiente();
+}
+
+function updateOutro(id, field, val) {
+  var o = outroItems.find(function(x){ return x.id === id; });
+  if (o) { o[field] = val; }
+  recalcAmbiente();
+}
+
+function renderOutros() {
+  var container = document.getElementById('outros-list');
+  container.innerHTML = '';
+  outroItems.forEach(function(o, i) {
+    var div = document.createElement('div');
+    div.className = 'outro-item';
+    div.innerHTML =
+      '<div class="outro-item-header">' +
+        '<span>Equipamento '+(i+1)+'</span>' +
+        '<button class="btn-remove" onclick="removeOutro(\''+o.id+'\')">✕</button>' +
+      '</div>' +
+      '<div class="field-group">' +
+        '<div><label class="field-label">Nome</label>' +
+          '<input type="text" placeholder="Ex: Servidor, Projetor..." value="'+(o.nome||'')+'" ' +
+          'oninput="updateOutro(\''+o.id+'\',\'nome\',this.value)"></div>' +
+        '<div class="field-row">' +
+          '<div><label class="field-label">Potência (W)</label>' +
+            '<input type="number" placeholder="0" min="0" value="'+(o.pot||'')+'" ' +
+            'oninput="updateOutro(\''+o.id+'\',\'pot\',this.value)"></div>' +
+          '<div><label class="field-label">Quantidade</label>' +
+            '<input type="number" placeholder="0" min="0" value="'+(o.qtd||'')+'" ' +
+            'oninput="updateOutro(\''+o.id+'\',\'qtd\',this.value)"></div>' +
+        '</div>' +
+        '<div class="cq-row">' +
+          '<div><label class="field-label">Circuito</label>' +
+            '<input type="text" placeholder="C04" value="'+(o.cir||'')+'" ' +
+            'oninput="updateOutro(\''+o.id+'\',\'cir\',this.value)"></div>' +
+          '<div><label class="field-label">Quadro</label>' +
+            '<input type="text" placeholder="QD-03" value="'+(o.qd||'')+'" ' +
+            'oninput="updateOutro(\''+o.id+'\',\'qd\',this.value)"></div>' +
+        '</div>' +
+      '</div>';
+    container.appendChild(div);
+  });
+}
+
+/* ─────────────────────────────────────────────────────────
+   COLETA & CÁLCULO
+───────────────────────────────────────────────────────── */
+function getNum(id) {
+  var el = document.getElementById(id);
+  return el ? (parseFloat(el.value) || 0) : 0;
+}
+function getVal(id) {
+  var el = document.getElementById(id);
+  return el ? (el.value.trim() || '') : '';
+}
+
+// Definição dos campos fixos (iluminação, tomadas, computadores)
+var FIXED_FIELDS = [
+  { cat:'Iluminação',                  nome:'Luminária de Embutir',      base:'f-embutir' },
+  { cat:'Iluminação',                  nome:'Luminária de Sobrepor',     base:'f-sobrepor' },
+  { cat:'Iluminação',                  nome:'Luminária Dicróica',        base:'f-dicroica' },
+  { cat:'Iluminação',                  nome:'Luminária Pendente',        base:'f-pendente' },
+  { cat:"Tomadas (TUG's)",             nome:'2P+T',                      base:'f-2pt' },
+  { cat:"Tomadas (TUG's)",             nome:'3P+T',                      base:'f-3pt' },
+  { cat:'Computadores / Impressoras',  nome:'Computador',                base:'f-pc' },
+  { cat:'Computadores / Impressoras',  nome:'Impressora Jato de Tinta',  base:'f-injato' },
+  { cat:'Computadores / Impressoras',  nome:'Impressora Laser',          base:'f-laser' },
+];
+
+function collectFormItems() {
+  var result = [];
+
+  // Campos fixos
+  FIXED_FIELDS.forEach(function(f) {
+    var pot = getNum(f.base + '-pot');
+    var qtd = getNum(f.base + '-qtd');
+    if (pot > 0 || qtd > 0) {
+      result.push({
+        cat:   f.cat,
+        nome:  f.nome,
+        pot:   pot,
+        qtd:   qtd,
+        carga: pot * qtd,
+        cir:   getVal(f.base + '-cir'),
+        qd:    getVal(f.base + '-qd'),
+        unit:  'W'
+      });
+    }
+  });
+
+  // Ar-condicionados
+  arItems.forEach(function(o) {
+    var w   = o.w   || 0;
+    var qtd = parseFloat(o.qtd) || 0;
+    if (o.btu || qtd > 0) {
+      result.push({
+        cat:   'Condicionadores de Ar',
+        nome:  'Ar-Condicionado ' + Number(o.btu).toLocaleString('pt-BR') + ' BTU/h',
+        pot:   w,
+        btu:   o.btu,
+        qtd:   qtd,
+        carga: w * qtd,
+        cir:   o.cir || '',
+        qd:    o.qd  || '',
+        unit:  'W'
+      });
+    }
+  });
+
+  // Outros
+  outroItems.forEach(function(o) {
+    var pot = parseFloat(o.pot) || 0;
+    var qtd = parseFloat(o.qtd) || 0;
+    if (o.nome || pot > 0 || qtd > 0) {
+      result.push({
+        cat:   'Outros Equipamentos',
+        nome:  o.nome || 'Equipamento',
+        pot:   pot,
+        qtd:   qtd,
+        carga: pot * qtd,
+        cir:   o.cir || '',
+        qd:    o.qd  || '',
+        unit:  'W'
+      });
+    }
+  });
+
+  return result;
+}
+
+function recalcAmbiente() {
+  var items = collectFormItems();
+  var total = items.reduce(function(s, it){ return s + it.carga; }, 0);
+  document.getElementById('amb-total-w').textContent = fmtN(total);
+  checkFormAlerts(items);
+  return total;
+}
+
+/* ─────────────────────────────────────────────────────────
+   ALERTAS
+───────────────────────────────────────────────────────── */
+function checkFormAlerts(items) {
+  var container = document.getElementById('form-alerts');
+  var alerts = [];
+
+  // Equipamentos sem potência
+  items.forEach(function(it) {
+    if (it.pot === 0 && it.qtd > 0) {
+      alerts.push({ type:'warn', msg: '⚠️ "'+it.nome+'" tem quantidade mas potência zero.' });
+    }
+  });
+
+  // Circuito duplicado com cargas distintas
+  var cirMap = {};
+  items.forEach(function(it) {
+    if (!it.cir) return;
+    var key = (it.qd||'') + '|' + it.cir;
+    if (!cirMap[key]) cirMap[key] = [];
+    cirMap[key].push(it.cat);
+  });
+  Object.keys(cirMap).forEach(function(k) {
+    var cats = cirMap[k];
+    var unique = cats.filter(function(v, i, a){ return a.indexOf(v) === i; });
+    if (unique.length > 1) {
+      var parts = k.split('|');
+      alerts.push({ type:'info', msg: 'ℹ️ Circuito '+parts[1]+' ('+parts[0]+') possui categorias mistas: '+unique.join(', ') });
+    }
+  });
+
+  container.innerHTML = alerts.map(function(a) {
+    return '<div class="alert alert-'+a.type+'">'+a.msg+'</div>';
+  }).join('');
+}
+
+function checkReportAlerts() {
+  var container = document.getElementById('report-alerts');
+  var alerts = [];
+
+  // Ambientes sem carga
+  state.ambientes.forEach(function(a) {
+    if (a.totalW === 0) alerts.push({ type:'warn', msg:'⚠️ Ambiente "'+a.nome+'" sem carga cadastrada.' });
+  });
+
+  // Quadros sem carga (quadros referenciados mas vazios)
+  var quadros = {};
+  state.ambientes.forEach(function(a) {
+    a.items.forEach(function(it) {
+      if (!it.qd) return;
+      if (!quadros[it.qd]) quadros[it.qd] = 0;
+      quadros[it.qd] += it.carga;
+    });
+  });
+
+  container.innerHTML = alerts.map(function(a) {
+    return '<div class="alert alert-'+a.type+'">'+a.msg+'</div>';
+  }).join('');
+}
+
+/* ─────────────────────────────────────────────────────────
+   SALVAR / EDITAR AMBIENTE
+───────────────────────────────────────────────────────── */
+function saveAmbiente() {
+  var items = collectFormItems();
+  var totalW = items.reduce(function(s, it){ return s + it.carga; }, 0);
+
+  // Impede ambiente vazio
+  if (items.length === 0) {
+    toast('⚠️ Cadastre ao menos uma carga antes de salvar', 3000);
+    return;
+  }
+
+  var amb = {
+    id:     editingIndex >= 0 ? state.ambientes[editingIndex].id : ('amb-' + Date.now()),
+    bloco:  currentAmbiente.bloco,
+    nome:   currentAmbiente.nome,
+    items:  items,
+    totalW: totalW
+  };
+
+  if (editingIndex >= 0) {
+    state.ambientes[editingIndex] = amb;
+    toast('✓ Ambiente atualizado!');
+    editingIndex = -1;
+  } else {
+    state.ambientes.push(amb);
+    toast('✓ Ambiente salvo!');
+  }
+
+  saveToStorage();
+  renderNextScreen();
+  goTo('screen-next');
+}
+
+/* ─────────────────────────────────────────────────────────
+   TELA DE AMBIENTES (screen-next)
+───────────────────────────────────────────────────────── */
+function renderNextScreen() {
+  var totalGeral = state.ambientes.reduce(function(s, a){ return s + a.totalW; }, 0);
+  document.getElementById('total-geral-w').textContent = fmtN(totalGeral);
+
+  var list = document.getElementById('saved-ambientes-list');
+  list.innerHTML = '';
+
+  if (state.ambientes.length === 0) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:14px;text-align:center;padding:20px">Nenhum ambiente cadastrado.</div>';
+    return;
+  }
+
+  state.ambientes.forEach(function(a, idx) {
+    var div = document.createElement('div');
+    div.className = 'ambiente-item';
+    div.innerHTML =
+      '<div class="ambiente-item-top">' +
+        '<div class="ambiente-info">' +
+          '<div class="amb-name">'+a.nome+'</div>' +
+          '<div class="amb-bloco">Bloco: '+a.bloco+' · '+a.items.length+' item(s)</div>' +
+        '</div>' +
+        '<div class="amb-total">'+fmtN(a.totalW)+' W</div>' +
+      '</div>' +
+      '<div class="ambiente-actions">' +
+        '<button onclick="editAmbiente('+idx+')">✏️ Editar</button>' +
+        '<button onclick="duplicateAmbiente('+idx+')">⧉ Duplicar</button>' +
+        '<button class="btn-del-amb" onclick="deleteAmbiente('+idx+')">🗑 Excluir</button>' +
+      '</div>';
+    list.appendChild(div);
+  });
+}
+
+function addAmbiente() {
+  editingIndex = -1;
+  resetCurrentAmbiente();
+  document.getElementById('edit-banner-ident').innerHTML = '';
+  document.getElementById('edit-banner-form').innerHTML = '';
+  goTo('screen-ident');
+  document.getElementById('inp-bloco').value = state.bloco;
+  document.getElementById('inp-ambiente').value = '';
+}
+
+function editAmbiente(idx) {
+  var a = state.ambientes[idx];
+  editingIndex = idx;
+
+  // Banner de edição
+  var banner = '<div class="edit-banner">✏️ Editando: <strong>'+a.nome+'</strong> (Bloco: '+a.bloco+')</div>';
+  document.getElementById('edit-banner-ident').innerHTML = banner;
+  document.getElementById('edit-banner-form').innerHTML  = banner;
+
+  // Preenche bloco/ambiente
+  document.getElementById('inp-bloco').value    = a.bloco;
+  document.getElementById('inp-ambiente').value = a.nome;
+  currentAmbiente = { bloco: a.bloco, nome: a.nome };
+  document.getElementById('lbl-bloco').textContent = a.bloco;
+  document.getElementById('lbl-amb').textContent   = a.nome;
+
+  // Limpa campos
+  resetCurrentAmbiente();
+
+  // Restaura itens fixos
+  FIXED_FIELDS.forEach(function(f) {
+    var it = a.items.find(function(x){ return x.nome === f.nome; });
+    if (it) {
+      setVal(f.base+'-pot', it.pot);
+      setVal(f.base+'-qtd', it.qtd);
+      setVal(f.base+'-cir', it.cir);
+      setVal(f.base+'-qd',  it.qd);
+    }
+  });
+
+  // Restaura ACs
+  a.items.filter(function(x){ return x.cat === 'Condicionadores de Ar'; }).forEach(function(it) {
+    addAr({ btu: it.btu, w: it.pot, qtd: it.qtd, cir: it.cir, qd: it.qd });
+  });
+
+  // Restaura Outros
+  a.items.filter(function(x){ return x.cat === 'Outros Equipamentos'; }).forEach(function(it) {
+    addOutro({ nome: it.nome, pot: it.pot, qtd: it.qtd, cir: it.cir, qd: it.qd });
+  });
+
+  updateBottomNav();
+  goTo('screen-form');
+  recalcAmbiente();
+}
+
+function duplicateAmbiente(idx) {
+  var a = state.ambientes[idx];
+  var copy = JSON.parse(JSON.stringify(a));
+  copy.id   = 'amb-' + Date.now();
+  copy.nome = a.nome + ' (cópia)';
+  state.ambientes.splice(idx + 1, 0, copy);
+  saveToStorage();
+  toast('⧉ Ambiente duplicado!');
+  renderNextScreen();
+}
+
+function deleteAmbiente(idx) {
+  showModal('Excluir Ambiente',
+    'Excluir "' + state.ambientes[idx].nome + '"? Esta ação não pode ser desfeita.',
+    function() {
+      state.ambientes.splice(idx, 1);
+      saveToStorage();
+      toast('🗑 Ambiente excluído');
+      renderNextScreen();
+    });
+}
+
+function setVal(id, val) {
+  var el = document.getElementById(id);
+  if (el) el.value = val || '';
+}
+
+function resetCurrentAmbiente() {
+  arItems    = [];
+  outroItems = [];
+  renderArList();
+  renderOutros();
+  document.getElementById('form-alerts').innerHTML = '';
+
+  var clearIds = [
+    'f-embutir-pot','f-embutir-qtd','f-embutir-cir','f-embutir-qd',
+    'f-sobrepor-pot','f-sobrepor-qtd','f-sobrepor-cir','f-sobrepor-qd',
+    'f-dicroica-pot','f-dicroica-qtd','f-dicroica-cir','f-dicroica-qd',
+    'f-pendente-pot','f-pendente-qtd','f-pendente-cir','f-pendente-qd',
+    'f-2pt-pot','f-2pt-qtd','f-2pt-cir','f-2pt-qd',
+    'f-3pt-pot','f-3pt-qtd','f-3pt-cir','f-3pt-qd',
+    'f-pc-pot','f-pc-qtd','f-pc-cir','f-pc-qd',
+    'f-injato-pot','f-injato-qtd','f-injato-cir','f-injato-qd',
+    'f-laser-pot','f-laser-qtd','f-laser-cir','f-laser-qd'
+  ];
+  clearIds.forEach(function(id){ var el = document.getElementById(id); if(el) el.value=''; });
+}
+
+/* ─────────────────────────────────────────────────────────
+   TELA RELATÓRIO
+───────────────────────────────────────────────────────── */
+function showReport() {
+  var totalGeral = state.ambientes.reduce(function(s, a){ return s + a.totalW; }, 0);
+  document.getElementById('report-total').textContent = fmtN(totalGeral);
+  checkReportAlerts();
+
+  var summary = document.getElementById('report-summary');
+  summary.innerHTML = '';
+
+  state.ambientes.forEach(function(a) {
+    var card = document.createElement('div');
+    card.className = 'card';
+    card.style.marginBottom = '10px';
+    var cats = groupByCategory(a.items);
+    var inner = '<div class="card-title">📍 '+a.nome+
+      ' <span style="color:var(--muted);font-weight:400;font-size:10px;text-transform:none">— Bloco: '+a.bloco+'</span></div>';
+    Object.keys(cats).forEach(function(cat) {
+      inner += '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:8px 0 5px">'+cat+'</div>';
+      cats[cat].forEach(function(it) {
+        var cs = fmtN(it.pot)+'W × '+it.qtd+' = '+fmtN(it.carga)+'W';
+        var cq = (it.cir||it.qd) ? (' <span style="color:var(--muted);font-size:11px">['+[it.cir,it.qd].filter(Boolean).join(' / ')+']</span>') : '';
+        inner += '<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border)">' +
+          '<span>'+it.nome+cq+'</span><span style="color:var(--muted)">'+cs+'</span></div>';
+      });
+    });
+    inner += '<div style="margin-top:10px;text-align:right;font-size:14px;font-weight:700;color:var(--accent)">Total: '+fmtN(a.totalW)+' W</div>';
+    card.innerHTML = inner;
+    summary.appendChild(card);
+  });
+
+  goTo('screen-report');
+}
+
+function groupByCategory(items) {
+  var cats = {};
+  items.forEach(function(it){ if(!cats[it.cat]) cats[it.cat]=[]; cats[it.cat].push(it); });
+  return cats;
+}
+
+/* ─────────────────────────────────────────────────────────
+   EXPORTAR EXCEL (SheetJS)
+───────────────────────────────────────────────────────── */
+function exportExcel() {
+  if (!window.XLSX) { toast('Biblioteca Excel não carregada. Verifique sua conexão.'); return; }
+  if (state.ambientes.length === 0) { toast('Nenhum ambiente cadastrado.'); return; }
+
+  var now = new Date();
+  var dateStr = now.toLocaleDateString('pt-BR');
+
+  var wb = XLSX.utils.book_new();
+
+  /* ── ABA PRINCIPAL: Levantamento Detalhado ── */
+  var ws1 = XLSX.utils.aoa_to_sheet([]);
+  var R = 0; // row index (0-based)
+
+  // Título
+  XLSX.utils.sheet_add_aoa(ws1, [
+    ['ENGELINC — LEVANTAMENTO DE CARGAS ELÉTRICAS'],
+    ['Data: ' + dateStr + '    Bloco: ' + state.bloco + '    Ambientes: ' + state.ambientes.length],
+    []
+  ], { origin: 'A1' });
+  R = 3;
+
+  // Cabeçalho da tabela
+  var headers = ['Ambiente','Bloco','Categoria','Item','Potência (W)','Quantidade','Circuito','Quadro','Carga Instalada (W)'];
+  XLSX.utils.sheet_add_aoa(ws1, [headers], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+  R++;
+
+  var dataStartRow = R + 1; // 1-indexed para fórmulas
+  var totalRows = [];
+
+  state.ambientes.forEach(function(a) {
+    a.items.forEach(function(it) {
+      var row = [
+        a.nome, a.bloco, it.cat, it.nome,
+        it.pot, it.qtd, it.cir || '', it.qd || '',
+        // Fórmula: Potência × Quantidade
+        { f: 'E'+(R+1)+'*F'+(R+1) }
+      ];
+      XLSX.utils.sheet_add_aoa(ws1, [row], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+      totalRows.push(R+1);
+      R++;
+    });
+  });
+
+  var dataEndRow = R;
+  R += 2;
+
+  /* ── RESUMO POR AMBIENTE ── */
+  XLSX.utils.sheet_add_aoa(ws1, [['RESUMO POR AMBIENTE']], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+  R++;
+  XLSX.utils.sheet_add_aoa(ws1, [['Ambiente','Bloco','Carga Total (W)']], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+  R++;
+
+  state.ambientes.forEach(function(a) {
+    var ambNome = a.nome;
+    // SOMASE: soma coluna I onde coluna A = nome do ambiente
+    var formula = 'SUMIF(A'+dataStartRow+':A'+dataEndRow+',"'+ambNome+'",I'+dataStartRow+':I'+dataEndRow+')';
+    XLSX.utils.sheet_add_aoa(ws1, [[a.nome, a.bloco, { f: formula }]], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+    R++;
+  });
+  R++;
+
+  /* ── RESUMO POR QUADRO ── */
+  XLSX.utils.sheet_add_aoa(ws1, [['RESUMO POR QUADRO']], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+  R++;
+  XLSX.utils.sheet_add_aoa(ws1, [['Quadro','Carga Total (W)']], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+  R++;
+
+  var quadros = {};
+  state.ambientes.forEach(function(a){
+    a.items.forEach(function(it){ if(it.qd) quadros[it.qd] = true; });
+  });
+  Object.keys(quadros).sort().forEach(function(qd) {
+    var formula = 'SUMIF(H'+dataStartRow+':H'+dataEndRow+',"'+qd+'",I'+dataStartRow+':I'+dataEndRow+')';
+    XLSX.utils.sheet_add_aoa(ws1, [[qd, { f: formula }]], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+    R++;
+  });
+  R++;
+
+  /* ── RESUMO POR CIRCUITO ── */
+  XLSX.utils.sheet_add_aoa(ws1, [['RESUMO POR CIRCUITO']], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+  R++;
+  XLSX.utils.sheet_add_aoa(ws1, [['Circuito','Quadro','Carga Total (W)']], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+  R++;
+
+  var circuitos = {};
+  state.ambientes.forEach(function(a){
+    a.items.forEach(function(it){
+      if(it.cir) {
+        var key = (it.qd||'')+'\t'+(it.cir||'');
+        circuitos[key] = { cir: it.cir, qd: it.qd||'' };
+      }
+    });
+  });
+  Object.keys(circuitos).sort().forEach(function(k) {
+    var c = circuitos[k];
+    var formula = 'SUMPRODUCT((G'+dataStartRow+':G'+dataEndRow+'="'+c.cir+'")'+(c.qd?'*(H'+dataStartRow+':H'+dataEndRow+'="'+c.qd+'")':'')+',I'+dataStartRow+':I'+dataEndRow+')';
+    XLSX.utils.sheet_add_aoa(ws1, [[c.cir, c.qd, { f: formula }]], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+    R++;
+  });
+  R++;
+
+  /* ── TOTAL GERAL ── */
+  XLSX.utils.sheet_add_aoa(ws1, [
+    ['CARGA INSTALADA TOTAL GERAL (W)', { f: 'SUM(I'+dataStartRow+':I'+dataEndRow+')' }]
+  ], { origin: XLSX.utils.encode_cell({r:R,c:0}) });
+
+  // Larguras de coluna
+  ws1['!cols'] = [
+    {wch:22},{wch:14},{wch:26},{wch:32},
+    {wch:14},{wch:12},{wch:12},{wch:12},{wch:20}
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws1, 'Levantamento');
+
+  /* ── ABA BTU/h × W (tabela de referência) ── */
+  var ws2 = XLSX.utils.aoa_to_sheet([
+    ['BTU/h', 'Potência (W)'],
+  ].concat(BTU_TABLE.map(function(b){ return [b.btu, b.w]; })));
+  ws2['!cols'] = [{wch:14},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Tabela BTU-W');
+
+  // Download
+  var fname = 'Levantamento_Cargas_' + state.bloco.replace(/\s+/g,'_') + '_' + now.toLocaleDateString('pt-BR').replace(/\//g,'-') + '.xlsx';
+  XLSX.writeFile(wb, fname);
+  toast('✓ Excel exportado: ' + fname);
+}
+
+/* ─────────────────────────────────────────────────────────
+   PDF
+───────────────────────────────────────────────────────── */
+function buildPDFContent() {
+  var now      = new Date();
+  var dateStr  = now.toLocaleDateString('pt-BR');
+  var timeStr  = now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  var total    = state.ambientes.reduce(function(s,a){ return s+a.totalW; },0);
+  var logoHtml = state.logoDataUrl ? '<img src="'+state.logoDataUrl+'">' : '<span>LOGO DA<br>EMPRESA</span>';
+  var html = '';
+
+  state.ambientes.forEach(function(a, idx) {
+    if (idx > 0) html += '<hr class="pdf-amb-divider">';
+    html += '<div style="margin-top:20px">';
+    html += '<div style="font-size:12pt;font-weight:700;margin-bottom:4px">📍 '+a.nome+
+      ' <span style="font-size:9pt;font-weight:400;color:#666;margin-left:8px">Bloco: '+a.bloco+'</span></div>';
+
+    var cats = groupByCategory(a.items);
+    Object.keys(cats).forEach(function(cat) {
+      var items = cats[cat];
+      html += '<div class="pdf-section-title">'+cat+'</div>';
+      html += '<table class="pdf-table"><thead><tr>' +
+        '<th style="width:30%">Item</th><th class="num">Pot. (W)</th>' +
+        '<th class="num">Qtd.</th><th>Circuito</th><th>Quadro</th>' +
+        '<th class="num">Carga (W)</th></tr></thead><tbody>';
+      var catTotal = 0;
+      items.forEach(function(it) {
+        catTotal += it.carga;
+        html += '<tr><td>'+it.nome+'</td><td class="num">'+fmtN(it.pot)+'</td>' +
+          '<td class="num">'+it.qtd+'</td><td>'+(it.cir||'—')+'</td>' +
+          '<td>'+(it.qd||'—')+'</td><td class="num">'+fmtN(it.carga)+'</td></tr>';
+      });
+      html += '<tr><td colspan="5" class="pdf-subtotal">Subtotal — '+cat+'</td>' +
+        '<td class="num pdf-subtotal">'+fmtN(catTotal)+'</td></tr>';
+      html += '</tbody></table>';
+    });
+
+    html += '<div class="pdf-amb-total"><span>Carga Instalada do Ambiente</span>' +
+      '<strong>'+fmtN(a.totalW)+' W</strong></div>';
+    html += '</div>';
+  });
+
+  document.getElementById('pdf-content').innerHTML =
+    '<div class="pdf-header">' +
+      '<div class="pdf-logo-box">'+logoHtml+'</div>' +
+      '<div class="pdf-company"><h1>ENGELINC</h1>' +
+        '<p>Soluções em Engenharia</p>' +
+        '<p>Av. Humberto Monte, 2929 — Sala 320 B — Fortaleza/CE</p>' +
+        '<p>Tel: (85) 3046-9482 | comercial@engelinc.com.br</p></div>' +
+    '</div>' +
+    '<div class="pdf-doc-title">Levantamento de Cargas Elétricas</div>' +
+    '<div class="pdf-meta">' +
+      '<span><strong>Data:</strong> '+dateStr+'</span>' +
+      '<span><strong>Hora:</strong> '+timeStr+'</span>' +
+      '<span><strong>Bloco:</strong> '+state.bloco+'</span>' +
+      '<span><strong>Ambientes:</strong> '+state.ambientes.length+'</span>' +
+    '</div>' +
+    html +
+    '<div class="pdf-grand-total">' +
+      '<div class="glabel">CARGA INSTALADA TOTAL GERAL</div>' +
+      '<div class="gvalue">'+fmtN(total)+' W</div>' +
+    '</div>' +
+    '<div class="pdf-footer">Gerado em '+dateStr+' às '+timeStr+' — Sistema de Levantamento de Cargas Engelinc</div>';
+}
+
+function openPDF()  { buildPDFContent(); document.getElementById('pdf-preview').classList.add('open'); }
+function closePDF() { document.getElementById('pdf-preview').classList.remove('open'); }
+
+function getPDFStyles() {
+  return '.pdf-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #f0a500;padding-bottom:14px;margin-bottom:18px}'+
+    '.pdf-logo-box{width:90px;height:55px;border:1px dashed #ccc;display:flex;align-items:center;justify-content:center;font-size:9px;color:#999;text-align:center;border-radius:4px;flex-shrink:0}'+
+    '.pdf-logo-box img{width:100%;height:100%;object-fit:contain}'+
+    '.pdf-company{text-align:right}.pdf-company h1{font-size:15pt;font-weight:800;color:#f0a500;margin:0}'+
+    '.pdf-company p{font-size:8pt;color:#666;margin:2px 0 0}'+
+    '.pdf-doc-title{font-size:13pt;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}'+
+    '.pdf-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:9pt;color:#555;margin-bottom:18px}.pdf-meta strong{color:#222}'+
+    '.pdf-section-title{background:#f0a500;color:#fff;font-size:9pt;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:5px 10px;margin:14px 0 0;border-radius:3px}'+
+    '.pdf-table{width:100%;border-collapse:collapse;margin-top:0}'+
+    '.pdf-table th{background:#f8f8f8;font-size:8pt;font-weight:700;color:#444;text-align:left;padding:6px 7px;border:1px solid #ddd}'+
+    '.pdf-table td{padding:6px 7px;font-size:9pt;border:1px solid #e8e8e8}'+
+    '.pdf-table tr:nth-child(even) td{background:#fafafa}'+
+    '.num{text-align:right;font-variant-numeric:tabular-nums}'+
+    '.pdf-subtotal{text-align:right;font-size:9pt;font-weight:700;color:#444;padding:5px 7px;border-top:2px solid #ddd}'+
+    '.pdf-amb-total{background:#fff8e6;border:1px solid #f0a500;border-radius:4px;padding:10px 14px;margin-top:10px;display:flex;justify-content:space-between;font-size:10pt}'+
+    '.pdf-amb-total strong{font-size:12pt;color:#c47c00}'+
+    '.pdf-grand-total{background:#1a1a1a;color:white;border-radius:6px;padding:16px 20px;margin-top:22px;display:flex;justify-content:space-between;align-items:center}'+
+    '.pdf-grand-total .glabel{font-size:10pt;opacity:.8}.pdf-grand-total .gvalue{font-size:18pt;font-weight:800;color:#f0a500}'+
+    '.pdf-footer{margin-top:26px;padding-top:10px;border-top:1px solid #ddd;font-size:8pt;color:#999;text-align:center}'+
+    '.pdf-amb-divider{border:none;border-top:2px solid #e0e0e0;margin:22px 0 0}';
+}
+
+function downloadPDF() {
+  buildPDFContent();
+  var content = document.getElementById('pdf-content').innerHTML;
+  var win = window.open('','_blank','width=820,height=960');
+  if (!win) { toast('Habilite popups para o PDF'); return; }
+  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Levantamento de Cargas — Engelinc</title>' +
+    '<style>body{font-family:"Segoe UI",Arial,sans-serif;font-size:11pt;color:#111;margin:0;padding:30px 40px}' +
+    getPDFStyles() + '</style></head><body>' + content + '</body></html>');
+  win.document.close();
+  setTimeout(function(){ win.focus(); win.print(); }, 500);
+}
+
+function sharePDF() {
+  if (navigator.share) {
+    buildPDFContent();
+    var html = document.getElementById('pdf-content').innerHTML;
+    var blob = new Blob(['<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Arial;padding:30px}'+getPDFStyles()+'</style></head><body>'+html+'</body></html>'], { type:'text/html' });
+    var file = new File([blob], 'Levantamento_Cargas_Engelinc.html', { type:'text/html' });
+    navigator.share({ title:'Levantamento de Cargas — Engelinc', files:[file] }).catch(function(){ downloadPDF(); });
+  } else { downloadPDF(); }
+}
+
+/* ─────────────────────────────────────────────────────────
+   LOCALSTORAGE
+───────────────────────────────────────────────────────── */
+var LS_KEY = 'engelinc_levantamento_v2';
+
+function saveToStorage() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      bloco: state.bloco,
+      ambientes: state.ambientes,
+      logoDataUrl: state.logoDataUrl
+    }));
+  } catch(e) {}
+}
+
+function loadFromStorage() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch(e) { return null; }
+}
+
+function checkStoredSession() {
+  var saved = loadFromStorage();
+  if (saved && saved.ambientes && saved.ambientes.length > 0) {
+    document.getElementById('btnRestore').style.display = 'block';
+  }
+}
+
+function restoreSession() {
+  var saved = loadFromStorage();
+  if (!saved) { toast('Nenhuma sessão encontrada.'); return; }
+  showModal('Restaurar Levantamento',
+    'Restaurar levantamento com ' + (saved.ambientes||[]).length + ' ambiente(s) do bloco "' + (saved.bloco||'?') + '"?',
+    function() {
+      state.bloco      = saved.bloco      || '';
+      state.ambientes  = saved.ambientes  || [];
+      state.logoDataUrl= saved.logoDataUrl|| null;
+      if (state.logoDataUrl) {
+        document.getElementById('topLogoArea').innerHTML = '<img src="'+state.logoDataUrl+'">';
+      }
+      toast('✓ Levantamento restaurado!');
+      renderNextScreen();
+      goTo('screen-next');
+    });
+}
+
+/* ─────────────────────────────────────────────────────────
+   MODAL
+───────────────────────────────────────────────────────── */
+var _modalCallback = null;
+
+function showModal(title, msg, onConfirm) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-msg').textContent   = msg;
+  _modalCallback = onConfirm;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('modal-confirm').onclick = function() {
+    closeModal();
+    if (_modalCallback) _modalCallback();
+  };
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+/* ─────────────────────────────────────────────────────────
+   LOGO
+───────────────────────────────────────────────────────── */
+function pickLogo() { document.getElementById('logoInput').click(); }
+
+function onLogoChange(event) {
+  var file = event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    state.logoDataUrl = e.target.result;
+    document.getElementById('topLogoArea').innerHTML = '<img src="'+state.logoDataUrl+'">';
+    saveToStorage();
+    toast('✓ Logo carregada!');
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ─────────────────────────────────────────────────────────
+   RESET
+───────────────────────────────────────────────────────── */
+function resetAll() {
+  showModal('Novo Levantamento',
+    'Iniciar do zero? Os dados atuais serão perdidos.',
+    function() {
+      state = { bloco:'', ambientes:[], logoDataUrl: state.logoDataUrl };
+      saveToStorage();
+      resetCurrentAmbiente();
+      goTo('screen-home');
+    });
+}
+
+/* ─────────────────────────────────────────────────────────
+   UTILIDADES
+───────────────────────────────────────────────────────── */
+function fmtN(n) { return (n||0).toLocaleString('pt-BR'); }
+
+var _toastTimer = null;
+function toast(msg, ms) {
+  ms = ms || 2200;
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(function(){ el.classList.remove('show'); }, ms);
+}
+
+/* ─────────────────────────────────────────────────────────
+   INIT
+───────────────────────────────────────────────────────── */
+goTo('screen-home');
+checkStoredSession();
+</script>
+</body>
+</html>

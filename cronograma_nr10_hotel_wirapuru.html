@@ -1,0 +1,194 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+h2{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px}
+.subtitle{font-size:13px;color:var(--color-text-secondary);margin-bottom:20px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filter-btn{font-size:12px;padding:5px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;transition:all .15s}
+.filter-btn.active{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--color-text-secondary)}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;background:var(--color-background-secondary);color:var(--color-text-secondary);font-weight:500;font-size:12px;border-bottom:0.5px solid var(--color-border-tertiary);position:sticky;top:0;z-index:2}
+td{padding:8px 10px;border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:top;color:var(--color-text-primary)}
+tr:hover td{background:var(--color-background-secondary)}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:var(--border-radius-md);font-weight:500;white-space:nowrap}
+.b-campo{background:#E1F5EE;color:#0F6E56}
+.b-escrit{background:#E6F1FB;color:#185FA5}
+.b-f1{background:#EEEDFE;color:#3C3489}
+.b-f2{background:#FAEEDA;color:#633806}
+.b-f3{background:#FAECE7;color:#712B13}
+.date-cell{white-space:nowrap;font-weight:500;color:var(--color-text-primary)}
+.week-sep td{background:var(--color-background-tertiary);font-size:11px;color:var(--color-text-tertiary);padding:4px 10px;font-weight:500}
+.meta-badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;margin-right:4px;background:var(--color-background-secondary);color:var(--color-text-secondary);border:0.5px solid var(--color-border-tertiary)}
+.wrap{max-height:520px;overflow-y:auto;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg)}
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.sum-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px 14px}
+.sum-label{font-size:12px;color:var(--color-text-secondary);margin-bottom:4px}
+.sum-val{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.fase3-box{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);padding:16px;margin-top:20px}
+.fase3-box h3{font-size:15px;font-weight:500;color:var(--color-text-primary);margin-bottom:10px}
+.vis-week{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.vis-day{border-radius:var(--border-radius-md);padding:8px 6px;text-align:center;font-size:12px;border:0.5px solid var(--color-border-tertiary)}
+.vis-campo{background:#E1F5EE;color:#0F6E56}
+.vis-escrit{background:#E6F1FB;color:#185FA5}
+.vis-livre{background:var(--color-background-primary);color:var(--color-text-tertiary)}
+.vis-day .dow{font-weight:500;font-size:11px}
+.vis-day .act{font-size:10px;margin-top:2px;line-height:1.3}
+</style>
+
+<div style="padding:1rem 0">
+<h2><i class="ti ti-calendar-check" style="font-size:18px;vertical-align:-2px;margin-right:6px" aria-hidden="true"></i>Cronograma Tático NR-10 — Hotel Recanto Wirapuru'ru</h2>
+<p class="subtitle">Início: 12/06/2026 · Campo: Seg/Qua/Sex · Escritório: Ter/Qui · Equipe: 2 profissionais</p>
+
+<div class="sum-grid">
+  <div class="sum-card"><div class="sum-label">Fase 1 — total</div><div class="sum-val">28 d.u.</div></div>
+  <div class="sum-card"><div class="sum-label">Fase 2 — total</div><div class="sum-val">15 d.u.</div></div>
+  <div class="sum-card"><div class="sum-label">Duração estimada</div><div class="sum-val">~11 sem.</div></div>
+  <div class="sum-card"><div class="sum-label">Dias de campo</div><div class="sum-val">25 dias</div></div>
+</div>
+
+<div class="filters" id="filters">
+  <button class="filter-btn active" onclick="filter('all',this)">Todos</button>
+  <button class="filter-btn" onclick="filter('campo',this)">Apenas campo</button>
+  <button class="filter-btn" onclick="filter('escrit',this)">Apenas escritório</button>
+  <button class="filter-btn" onclick="filter('f1',this)">Fase 1</button>
+  <button class="filter-btn" onclick="filter('f2',this)">Fase 2</button>
+</div>
+
+<div class="legend">
+  <div class="leg-item"><div class="leg-dot" style="background:#1D9E75"></div>Campo</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#378ADD"></div>Escritório</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#7F77DD"></div>Fase 1</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#BA7517"></div>Fase 2</div>
+</div>
+
+<div class="wrap" id="tableWrap">
+<table id="cronTable">
+<thead>
+<tr>
+  <th style="min-width:90px">Data</th>
+  <th style="min-width:70px">Dia</th>
+  <th style="min-width:100px">Fase / Meta</th>
+  <th>Atividade Detalhada</th>
+  <th style="min-width:80px">Local</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+
+<div class="fase3-box" id="fase3">
+<h3><i class="ti ti-repeat" style="font-size:15px;vertical-align:-2px;margin-right:6px" aria-hidden="true"></i>Fase 3 — Acompanhamento Periódico (12 meses)</h3>
+<p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:12px">Modelo de mês padrão: 2 visitas mensais · relatórios quinzenais · ao longo de 12 meses = 24 visitas totais</p>
+<div class="vis-week">
+  <div class="vis-day vis-livre"><div class="dow">Seg</div><div class="act">—</div></div>
+  <div class="vis-day vis-escrit"><div class="dow">Ter</div><div class="act">Análise prévia de pendências</div></div>
+  <div class="vis-day vis-campo"><div class="dow">Qua</div><div class="act">VISITA 1 · Semana 1</div></div>
+  <div class="vis-day vis-livre"><div class="dow">Qui</div><div class="act">—</div></div>
+  <div class="vis-day vis-livre"><div class="dow">Sex</div><div class="act">—</div></div>
+</div>
+<p style="font-size:12px;color:var(--color-text-secondary);margin:-4px 0 12px 0">Semana 1 do mês: Terça = revisão de pendências do mês anterior / Quarta = visita de campo (inspeção, EPI/EPC, APR/PT, ações corretivas)</p>
+<div class="vis-week">
+  <div class="vis-day vis-livre"><div class="dow">Seg</div><div class="act">—</div></div>
+  <div class="vis-day vis-escrit"><div class="dow">Ter</div><div class="act">Elaboração Relatório Q1</div></div>
+  <div class="vis-day vis-livre"><div class="dow">Qua</div><div class="act">—</div></div>
+  <div class="vis-day vis-escrit"><div class="dow">Qui</div><div class="act">Envio Relatório 1</div></div>
+  <div class="vis-day vis-livre"><div class="dow">Sex</div><div class="act">—</div></div>
+</div>
+<p style="font-size:12px;color:var(--color-text-secondary);margin:-4px 0 12px 0">Semana 2 do mês: Terça = elaboração relatório quinzenal / Quinta = emissão e envio ao cliente</p>
+<div class="vis-week">
+  <div class="vis-day vis-livre"><div class="dow">Seg</div><div class="act">—</div></div>
+  <div class="vis-day vis-escrit"><div class="dow">Ter</div><div class="act">Análise prévia de pendências</div></div>
+  <div class="vis-day vis-campo"><div class="dow">Qua</div><div class="act">VISITA 2 · Semana 3</div></div>
+  <div class="vis-day vis-livre"><div class="dow">Qui</div><div class="act">—</div></div>
+  <div class="vis-day vis-livre"><div class="dow">Sex</div><div class="act">—</div></div>
+</div>
+<p style="font-size:12px;color:var(--color-text-secondary);margin:-4px 0 12px 0">Semana 3 do mês: segunda visita de campo (reinspeção de NCs, verificação de ações implantadas)</p>
+<div class="vis-week">
+  <div class="vis-day vis-livre"><div class="dow">Seg</div><div class="act">—</div></div>
+  <div class="vis-day vis-escrit"><div class="dow">Ter</div><div class="act">Elaboração Relatório Q2</div></div>
+  <div class="vis-day vis-livre"><div class="dow">Qua</div><div class="act">—</div></div>
+  <div class="vis-day vis-escrit"><div class="dow">Qui</div><div class="act">Envio Relatório 2</div></div>
+  <div class="vis-day vis-livre"><div class="dow">Sex</div><div class="act">—</div></div>
+</div>
+<p style="font-size:12px;color:var(--color-text-secondary);margin:-4px 0 0 0">Semana 4 do mês: segundo relatório quinzenal com evolução dos indicadores de conformidade NR-10</p>
+</div>
+</div>
+
+<script>
+const rows=[
+  {date:"12/06/2026",dow:"Sex",fase:"F1 · Meta 1",local:"campo",fkey:"f1",ativ:"Reunião de abertura com gestor do hotel. Reconhecimento físico do complexo (pavimentos, setores 1–5, ETE). Levantamento inicial de quadros elétricos e pontos críticos. Registro fotográfico completo."},
+  {date:"16/06/2026",dow:"Seg",fase:"F1 · Meta 1",local:"campo",fkey:"f1",ativ:"Inspeção setores 1 e 2 (Térreo/ETE): verificação de QGBTs, DRs, fusíveis, aterramento, identificação de circuitos. Checklist MTE 143/2005 (itens 1–40 da planilha de 121 itens)."},
+  {date:"17/06/2026",dow:"Ter",fase:"F1 · Meta 1",local:"escrit",fkey:"f1",ativ:"Processamento dos dados coletados. Preenchimento e revisão da Planilha de 121 itens (itens 1–40). Análise fotográfica e registro de não conformidades (NCs) encontradas nos setores 1 e 2."},
+  {date:"18/06/2026",dow:"Qua",fase:"F1 · Meta 1",local:"campo",fkey:"f1",ativ:"Inspeção setores 3 e 4 (1º Pavimento): quadros de distribuição, circuitos terminais, tomadas, iluminação, ar-condicionado. Checklist MTE itens 41–80. Entrevistas com eletricistas/manutenção."},
+  {date:"19/06/2026",dow:"Qui",fase:"F1 · Meta 1",local:"escrit",fkey:"f1",ativ:"Preenchimento da planilha itens 41–80. Compilação das entrevistas e observações comportamentais. Revisão parcial do diagnóstico. Identificação de riscos prioritários."},
+  {date:"22/06/2026",dow:"Seg",fase:"F1 · Meta 1",local:"campo",fkey:"f1",ativ:"Inspeção setor 5 e áreas comuns (piscinas, restaurante, SPA — 2º Pavimento): QDLFs, SPDA, grupo gerador, UHRTE. Medições de aterramento (terra) com terrômetro. Checklist MTE itens 81–121."},
+  {date:"23/06/2026",dow:"Ter",fase:"F1 · Meta 1",local:"escrit",fkey:"f1",ativ:"Conclusão da Planilha 121 itens MTE. Consolidação de todas as NCs por setor. Elaboração do Relatório de Diagnóstico NR-10 (versão rascunho). ✅ ENTREGA META 1 (5 d.u.)"},
+  {date:"24/06/2026",dow:"Qua",fase:"F1 · Meta 2",local:"campo",fkey:"f1",ativ:"Levantamento de campo para subsídio da documentação: coleta de dados de EPIs disponíveis, ferramental existente, materiais de sinalização, documentação existente (manuais, AVCB, Laudo de Aterramento anterior)."},
+  {date:"25/06/2026",dow:"Qui",fase:"F1 · Meta 2",local:"escrit",fkey:"f1",ativ:"Elaboração: Formulário de Permissão de Trabalho (PT), Análise Preliminar de Risco (APR) padrão hotel, Roteiro de Manobras por setor, modelo de Etiquetas de bloqueio e identificação de quadros."},
+  {date:"26/06/2026",dow:"Sex",fase:"F1 · Meta 2",local:"escrit",fkey:"f1",ativ:"Elaboração do Laudo Técnico de Aterramento (com base nas medições de 22/06). Especificação de EPI Classe 2/4 por função, EPC e ferramental isolado. ✅ ENTREGA META 2 (3 d.u.)"},
+  {date:"29/06/2026",dow:"Seg",fase:"F1 · Meta 3",local:"campo",fkey:"f1",ativ:"Levantamento As-Built: medição e rastreamento de circuitos terminais do Térreo (setores 1 e 2). Identificação física de condutores, bitolas, trajetos de eletrodutos, caixas de passagem."},
+  {date:"30/06/2026",dow:"Ter",fase:"F1 · Meta 3",local:"escrit",fkey:"f1",ativ:"Desenho CAD — Diagrama Unifilar parcial: QGBT e QDL Térreo setores 1 e 2. Início do As-Built conforme NBR 14.645 (planta baixa elétrica Térreo)."},
+  {date:"01/07/2026",dow:"Qua",fase:"F1 · Meta 3",local:"campo",fkey:"f1",ativ:"Levantamento As-Built: 1º Pavimento (setores 3 e 4). Circuitos de UHs (quartos), iluminação de corredores, circuitos de A/C. Conferência de cargas instaladas por quadro."},
+  {date:"02/07/2026",dow:"Qui",fase:"F1 · Meta 3",local:"escrit",fkey:"f1",ativ:"Desenho CAD — Diagrama Unifilar 1º Pavimento. As-Built planta baixa elétrica 1º Pavimento (NBR 14.645). Cálculo e verificação de demanda dos setores 3 e 4."},
+  {date:"03/07/2026",dow:"Sex",fase:"F1 · Meta 3",local:"campo",fkey:"f1",ativ:"Levantamento As-Built: 2º Pavimento (setores 3 e 4, área central). Circuitos de lazer, piscinas, iluminação decorativa, automação. Verificação do SPDA."},
+  {date:"07/07/2026",dow:"Ter",fase:"F1 · Meta 3",local:"escrit",fkey:"f1",ativ:"Desenho CAD — Diagrama Unifilar 2º Pavimento setores 3 e 4. As-Built planta baixa elétrica 2º Pavimento parcial. Memorial de cargas atualizado."},
+  {date:"08/07/2026",dow:"Qua",fase:"F1 · Meta 3",local:"campo",fkey:"f1",ativ:"Levantamento As-Built: setor 5 (2º Pavimento) e infraestrutura de telecomunicações/CFTV/automação. Complementação de dados faltantes nos setores anteriores."},
+  {date:"09/07/2026",dow:"Qui",fase:"F1 · Meta 3",local:"escrit",fkey:"f1",ativ:"Desenho CAD — Diagrama Unifilar setor 5 e gerador. Planta de aterramento e SPDA. Revisão geral de todos os diagramas unifilares (consistência com NBR 14.645)."},
+  {date:"10/07/2026",dow:"Sex",fase:"F1 · Meta 3",local:"campo",fkey:"f1",ativ:"Verificação de campo de pontos pendentes nos diagramas. Conferência de bitolas, proteções e identificações físicas dos quadros. Fotos complementares para o Prontuário."},
+  {date:"14/07/2026",dow:"Ter",fase:"F1 · Meta 3",local:"escrit",fkey:"f1",ativ:"Revisão e finalização dos diagramas unifilares de todos os pavimentos. Início da organização do Prontuário NR-10 (índice, capas, seções)."},
+  {date:"15/07/2026",dow:"Qua",fase:"F1 · Meta 3",local:"campo",fkey:"f1",ativ:"Verificação final in loco: confirmação de dados do Prontuário com a realidade física. Etiquetagem de quadros e circuitos faltantes. Registro fotográfico final do estado atual."},
+  {date:"16/07/2026",dow:"Qui",fase:"F1 · Meta 3",local:"escrit",fkey:"f1",ativ:"Organização final do Prontuário físico e eletrônico: inserção de fotos, laudos, formulários, diagramas, memórias de cálculo. Revisão completa de conformidade com NR-10 e NBR 14.645."},
+  {date:"17/07/2026",dow:"Sex",fase:"F1 · Meta 3",local:"escrit",fkey:"f1",ativ:"Revisão final integrada do Prontuário. Geração do PDF indexado eletrônico. Preparação para entrega formal ao cliente. ✅ ENTREGA META 3 (20 d.u.) — FIM FASE 1"},
+  {date:"21/07/2026",dow:"Ter",fase:"F2 · Meta 4",local:"escrit",fkey:"f2",ativ:"Análise técnica das NCs priorizadas (Relatório de Diagnóstico + Prontuário). Definição do escopo do retrofit por setor. Início do memorial descritivo e cálculo de cargas atualizado."},
+  {date:"22/07/2026",dow:"Qua",fase:"F2 · Meta 4",local:"campo",fkey:"f2",ativ:"Visita de campo para levantamento complementar de retrofit: verificação de espaços em quadros para novos disjuntores/DRs, traçado de novas canaletas, dimensionamento físico de QGBT novo."},
+  {date:"23/07/2026",dow:"Qui",fase:"F2 · Meta 4",local:"escrit",fkey:"f2",ativ:"Projeto elétrico de retrofit — QDLFs: dimensionamento de circuitos terminais, interruptores DR, barramentos. Setores 1 e 2 (Térreo/ETE). Detalhamento de montagem conforme NBR 5410."},
+  {date:"24/07/2026",dow:"Sex",fase:"F2 · Meta 4",local:"campo",fkey:"f2",ativ:"Levantamento de campo: verificação detalhada de percursos de eletrodutos e caminhos de cabos para retrofits do 1º Pavimento (setores 3 e 4). Medições para dimensionamento de alimentadores."},
+  {date:"28/07/2026",dow:"Ter",fase:"F2 · Meta 4",local:"escrit",fkey:"f2",ativ:"Projeto elétrico de retrofit — 1º Pavimento: QDLFs setores 3 e 4, circuitos de UHs (quartos), A/C, iluminação. Substituição de tomadas NBR 14136. Memorial de cálculo de alimentadores."},
+  {date:"29/07/2026",dow:"Qua",fase:"F2 · Meta 4",local:"campo",fkey:"f2",ativ:"Levantamento de campo: percursos de alimentadores para 2º Pavimento (setores 3, 4 e 5). Verificação do grupo gerador e QGBT para dimensionamento do retrofit geral."},
+  {date:"30/07/2026",dow:"Qui",fase:"F2 · Meta 4",local:"escrit",fkey:"f2",ativ:"Projeto elétrico de retrofit — 2º Pavimento (setores 3–5): piscinas, lazer, SPA. Detalhamento especial para áreas molhadas (NBR 5410 seção 7.1). Memorial descritivo completo."},
+  {date:"31/07/2026",dow:"Sex",fase:"F2 · Meta 4",local:"campo",fkey:"f2",ativ:"Verificação de campo para o projeto do QGBT novo: definição de posição, dimensões de envelope, barramento, medição de corrente de curto-circuito prospectiva."},
+  {date:"04/08/2026",dow:"Ter",fase:"F2 · Meta 4",local:"escrit",fkey:"f2",ativ:"Projeto do QGBT (Quadro Geral de Baixa Tensão) retrofit: dimensional, barramentos, disjuntores gerais, medidores, banco de capacitores (FP). Cálculo de seletividade e coordenação."},
+  {date:"05/08/2026",dow:"Qua",fase:"F2 · Meta 4",local:"campo",fkey:"f2",ativ:"Visita técnica de validação: apresentação prévia do projeto ao responsável de manutenção do hotel. Verificação de pontos críticos in loco para ajustes finais do projeto."},
+  {date:"06/08/2026",dow:"Qui",fase:"F2 · Meta 4",local:"escrit",fkey:"f2",ativ:"Revisão e compatibilização do projeto completo de retrofit. Geração dos arquivos CAD finais (plantas, unifilares, detalhes). Memorial descritivo e de cálculo finalizados. ✅ ENTREGA META 4 (15 d.u.) — FIM FASE 2"},
+];
+
+function renderTable(filter){
+  const tbody=document.getElementById('tbody');
+  tbody.innerHTML='';
+  let lastWeek='';
+  rows.forEach(r=>{
+    if(filter==='campo'&&r.local!=='campo')return;
+    if(filter==='escrit'&&r.local!=='escrit')return;
+    if(filter==='f1'&&r.fkey!=='f1')return;
+    if(filter==='f2'&&r.fkey!=='f2')return;
+    const d=r.date;
+    const wk=d.slice(6)+d.slice(3,5);
+    if(wk!==lastWeek){
+      const sep=document.createElement('tr');
+      sep.className='week-sep';
+      sep.innerHTML=`<td colspan="5">Semana de ${d.slice(0,2)}/${d.slice(3,5)}</td>`;
+      tbody.appendChild(sep);
+      lastWeek=wk;
+    }
+    const tr=document.createElement('tr');
+    tr.setAttribute('data-local',r.local);
+    tr.setAttribute('data-fase',r.fkey);
+    const localBadge=r.local==='campo'?'<span class="badge b-campo">Campo</span>':'<span class="badge b-escrit">Escritório</span>';
+    const faseBadge=r.fkey==='f1'?`<span class="badge b-f1">${r.fase}</span>`:`<span class="badge b-f2">${r.fase}</span>`;
+    tr.innerHTML=`<td class="date-cell">${r.date}</td><td>${r.dow}</td><td>${faseBadge}</td><td>${r.ativ}</td><td>${localBadge}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function filter(key,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable(key);
+}
+
+renderTable('all');
+</script>
